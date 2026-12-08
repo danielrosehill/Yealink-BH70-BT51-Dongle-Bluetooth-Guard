@@ -1,0 +1,13 @@
+#!/bin/sh
+# bt-dongle-guard: while a Bluetooth headset's own USB dongle is plugged in, block the host's
+# direct Bluetooth link to that headset so audio goes through the dongle (better codec/quality).
+# Unblock when the dongle is removed. Called by udev (90-bt-dongle-guard.rules) with "add" or "remove".
+# Config: /etc/default/bt-dongle-guard, which sets HEADSET_MAC=AA:BB:CC:DD:EE:FF
+[ -r /etc/default/bt-dongle-guard ] && . /etc/default/bt-dongle-guard
+[ -n "$HEADSET_MAC" ] || { logger -t bt-dongle-guard "HEADSET_MAC not set in /etc/default/bt-dongle-guard"; exit 1; }
+case "$1" in
+  add)    bluetoothctl disconnect "$HEADSET_MAC"; bluetoothctl block "$HEADSET_MAC"; state=blocked ;;
+  remove) bluetoothctl unblock "$HEADSET_MAC"; state=unblocked ;;
+  *)      echo "usage: $0 add|remove" >&2; exit 2 ;;
+esac
+logger -t bt-dongle-guard "dongle $1: host Bluetooth link to $HEADSET_MAC $state"
